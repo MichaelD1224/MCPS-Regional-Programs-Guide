@@ -1,0 +1,31 @@
+{
+ "flags": [],
+ "programs": 27,
+ "coursesTotal": 193,
+ "perCenter": {
+  "ARTS": {
+   "programs": 8,
+   "courses": 57
+  },
+  "GLOBE": {
+   "programs": 3,
+   "courses": 16
+  },
+  "LEAD": {
+   "programs": 4,
+   "courses": 19
+  },
+  "MED": {
+   "programs": 4,
+   "courses": 34
+  },
+  "STEM": {
+   "programs": 7,
+   "courses": 67
+  },
+  "MC2": {
+   "programs": 1,
+   "courses": 0
+  }
+ }
+}
