@@ -159,8 +159,8 @@ function filterBar(showGrade=true){
 function wireFilters(rerender){
   const on = (id,key) => { const el=$(id); if(el) el.oninput = el.onchange = () => {
     filters[key]=el.value; rerender(false);
-    const again=$(id); if(again && key==="q"){ again.focus();
-      again.setSelectionRange(again.value.length, again.value.length); }
+    const again=$(id); if(again){ again.focus();
+      if(key==="q") again.setSelectionRange(again.value.length, again.value.length); }
   }; };
   on("#f-q","q"); on("#f-region","region"); on("#f-center","center"); on("#f-grade","grade"); on("#f-school","school");
   const c=$("#f-clear"); if(c) c.onclick=()=>{Object.assign(filters,{region:"",center:"",grade:"",school:"",q:""}); rerender(true);};
@@ -222,17 +222,16 @@ function viewHome(){
   });
 }
 
-function viewPrograms(rebuildBar=true){
+function viewPrograms(){
   const list = D.programs.filter(programMatches);
   const groups = D.centers.map(c=>[c, list.filter(p=>p.center===c.id)]).filter(([,ps])=>ps.length);
   $("#app").innerHTML = `<h2>Programs</h2>
     <p class="meta">Filter by your region first — per the source PDF, students may apply to Center programs within their home region.</p>
-    ${rebuildBar?filterBar():"<div id='filter-slot'></div>"}
+    ${filterBar()}
     <p class="meta">${list.length} of ${D.programs.length} programs shown.</p>
     ${groups.length? groups.map(([c,ps])=>`<h3>${esc(c.name)} — ${esc(c.expansion)}</h3>
       <div class="grid">${ps.map(programCard).join("")}</div>`).join("")
       : `<div class="card empty">No programs match these filters.</div>`}`;
-  if (!rebuildBar){ /* keep existing filter bar DOM/focus */ }
   wireFilters(viewPrograms);
   renderCompareBar();
 }
