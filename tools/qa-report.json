@@ -1,31 +1,58 @@
 {
  "flags": [],
- "programs": 27,
- "coursesTotal": 193,
- "perCenter": {
-  "ARTS": {
-   "programs": 8,
-   "courses": 57
+ "collections": 76,
+ "courseListings": 1233,
+ "uniqueCodesExtracted": 1009,
+ "bySection": {
+  "departmental": {
+   "collections": 12,
+   "courseListings": 457,
+   "uniqueCodes": 451
   },
-  "GLOBE": {
-   "programs": 3,
-   "courses": 16
+  "cte": {
+   "collections": 37,
+   "courseListings": 581,
+   "uniqueCodes": 490
   },
-  "LEAD": {
-   "programs": 4,
-   "courses": 19
-  },
-  "MED": {
-   "programs": 4,
-   "courses": 34
-  },
-  "STEM": {
-   "programs": 7,
-   "courses": 67
-  },
-  "MC2": {
-   "programs": 1,
-   "courses": 0
+  "centers": {
+   "collections": 27,
+   "courseListings": 195,
+   "uniqueCodes": 162
   }
+ },
+ "gradeTaggedListings": 190,
+ "gradeUnspecifiedListings": 1043,
+ "completenessAudit": {
+  "method": "Regex over PyMuPDF-extracted text of printed pp.16-252 for course-code tokens ([A-Z]{3} + 4 digits + optional suffix, allowing printed spaces and BX suffixes), reconciled against extracted course codes.",
+  "uniqueCodesInPdfText": 1012,
+  "uniqueCodesExtracted": 1009,
+  "codesInPdfNotExtracted": [
+   {
+    "code": "HPE2004A",
+    "pages": [
+     25
+    ],
+    "mentions": 1,
+    "explanation": "Mentioned in a course description on p.25 ('Foundations of Personal Fitness and Sport (HPE 2004A)'); the course table row is listed as HPE2050 'Found Fitness Sport PE'. No separate table row for HPE2004A."
+   },
+   {
+    "code": "HPE2017",
+    "pages": [
+     44
+    ],
+    "mentions": 1,
+    "explanation": "Named only in the Dance pathway chart on p.44 ('Dance *HPE2017 PE credit'); no course table row in the PDF."
+   },
+   {
+    "code": "HPE2047A/B",
+    "pages": [
+     24
+    ],
+    "mentions": 1,
+    "explanation": "Intro reference on p.24; table rows are HPE2047A and HPE2047B, both extracted."
+   }
+  ],
+  "unexplainedMisses": [],
+  "extractedNotInPdfText": []
  }
 }

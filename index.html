@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCPS Regional Programs Guide</title>
-<meta name="description" content="Unofficial guide to MCPS regional Center programs and their courses, built solely from the MCPS High School Program of Study 2027–2028.">
+<meta name="description" content="Unofficial guide to MCPS regional Center programs, departmental courses and electives, and CTE Programs of Study, built solely from the MCPS High School Program of Study 2027–2028.">
 <style>
 :root{--bg:#f7f7f5;--surface:#fff;--ink:#23272b;--muted:#5b636b;--line:#d9dde0;
 --accent:#44586b;--accent-dark:#334453;--accent-soft:#e8edf1;--warn-bg:#fdf6e3;--warn-line:#d9c27a}
@@ -31,13 +31,17 @@ h2{font-size:1.45rem;margin:.2em 0 .5em} h3{font-size:1.15rem;margin:1.2em 0 .4e
 .badge{display:inline-block;background:var(--accent-soft);color:var(--accent-dark);
 border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;margin:2px 4px 2px 0}
 .badge.region{background:#eceae4;color:#4c4636}
+.badge.elective{background:#e6efe6;color:#38543a}
 .meta{color:var(--muted);font-size:.92rem}
+.note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;
+padding:8px 12px;font-size:.92rem;margin:10px 0}
 .filters{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
 .filters .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .filters label{display:flex;flex-direction:column;font-size:.85rem;font-weight:700;color:var(--muted);gap:4px}
 .filters select,.filters input[type=search]{padding:8px 10px;border:1px solid var(--line);
 border-radius:8px;font-size:1rem;background:#fff;color:var(--ink);min-width:150px}
 .filters input[type=search]{min-width:240px;flex:1}
+.filters .check{flex-direction:row;align-items:center;font-size:.9rem;color:var(--ink);padding-bottom:9px}
 button{padding:8px 14px;border:1px solid var(--accent);background:var(--accent);color:#fff;
 border-radius:8px;font-weight:700;cursor:pointer;font-size:.95rem}
 button.secondary{background:#fff;color:var(--accent-dark)}
@@ -50,12 +54,15 @@ th{background:var(--accent-soft)}
 .course h4{margin:0 0 4px;font-size:1.05rem}
 .kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;color:var(--muted);margin:4px 0}
 .kv b{color:var(--ink)}
-details.course summary{cursor:pointer}
 .compare-bar{position:sticky;bottom:0;background:var(--surface);border-top:2px solid var(--accent);
 padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;padding:18px 0 36px;background:var(--surface)}
 .empty{color:var(--muted);padding:24px;text-align:center}
 .check{display:inline-flex;gap:6px;align-items:center;font-size:.9rem;font-weight:600}
+details.seqtext{margin:10px 0}
+details.seqtext summary{cursor:pointer;font-weight:700}
+details.seqtext pre{white-space:pre-wrap;background:var(--surface);border:1px solid var(--line);
+border-radius:8px;padding:12px;font-family:inherit;font-size:.92rem}
 @media(max-width:640px){header h1{font-size:1.45rem}.seq{display:block;overflow-x:auto}}
 @media print{nav,.filters,.compare-bar,button{display:none}body{background:#fff}.card{border:none}}
 </style>
@@ -64,14 +71,14 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;paddi
 <header>
   <div class="wrap">
     <h1><a href="#/">MCPS Regional Programs Guide</a></h1>
-    <p class="tagline">Explore the Centers of Montgomery County — programs, where they are offered, grade-by-grade sequences, and every course — from one source document.</p>
+    <p class="tagline">Explore MCPS regional Center programs, every departmental course and elective, and all CTE Programs of Study — from one source document.</p>
     <div class="disclaimer"><strong>Disclaimer:</strong> This is <strong>not an official MCPS website</strong>.
     It is an unofficial guide built solely from the MCPS High School Program of Study 2027–2028
     (<a href="https://www.montgomeryschoolsmd.org/siteassets/district/curriculum/programs-of-study/hs-pos-v.21.pdf" target="_blank" rel="noopener">hs-pos-v.21.pdf</a>).
     Please double-check important information with MCPS / your school counselor.</div>
     <nav id="nav">
       <a href="#/" data-route="home">Overview</a>
-      <a href="#/programs" data-route="programs">Programs</a>
+      <a href="#/programs" data-route="programs">Programs &amp; Collections</a>
       <a href="#/courses" data-route="courses">Course Search</a>
       <a href="#/compare" data-route="compare">Compare</a>
     </nav>
@@ -84,10 +91,12 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;paddi
     <p><strong>Not an official MCPS website.</strong> Unofficial guide built solely from the
     MCPS High School Program of Study 2027–2028
     (<a href="https://www.montgomeryschoolsmd.org/siteassets/district/curriculum/programs-of-study/hs-pos-v.21.pdf" target="_blank" rel="noopener">hs-pos-v.21.pdf</a>),
-    printed pages 210–252 (The Centers of Montgomery County) with regional listings from pages 8–10.
+    printed pages 16–252: Departmental Course Offerings (pp.16–69), CTE Programs of Study (pp.70–209),
+    and The Centers of Montgomery County (pp.210–252), with regional listings from pages 8–10.
     Please double-check important information with MCPS / your school counselor.</p>
     <p>Course level markers as printed in the source: GC (*) = General Course, H (}) = Honors,
-    AL (⚡) = Advanced-Level.</p>
+    AL (⚡) = Advanced-Level. Where the source PDF does not specify a course's grade level or
+    school/region availability, this guide says so rather than guessing.</p>
   </div>
 </footer>
 <script src="data.js"></script>
@@ -97,21 +106,19 @@ const D = window.MCPS_DATA;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const byId = Object.fromEntries(D.programs.map(p => [p.id, p]));
+const SECTION_NAME = {centers:"Centers (Regional Programs)",
+  departmental:"Departmental Course Offerings", cte:"CTE Programs of Study"};
+const pages = p => "pp. " + p.pages[0] + (p.pages[1] > p.pages[0] ? "–" + p.pages[1] : "");
 
-// Derive which grade sequence(s) mention a course (best-effort text match).
-function norm(s){return s.toLowerCase().replace(/\b(dp|a\/b|c\/d|hs)\b/g," ").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();}
+// Precompute search haystacks once (catalog is ~1,200 listings).
 for (const p of D.programs){
-  for (const c of p.courses){
-    c.grades = [];
-    if (!p.sequence) continue;
-    const t = norm(c.title);
-    for (const g of ["9","10","11","12"]){
-      const items = (p.sequence[g]||[]).map(norm);
-      if (items.some(it => it && (it.includes(t) || t.includes(it) ||
-          t.split(" ").slice(0,3).join(" ") === it.split(" ").slice(0,3).join(" "))))
-        c.grades.push(Number(g));
-    }
-  }
+  p._hay = [p.name, p.group, p.center || "", p.careerCluster, p.description,
+    p.schools.map(s => s.name).join(" "),
+    p.courses.map(c => [c.title, c.code, c.category].join(" ")).join(" ")]
+    .join(" ").toLowerCase();
+  for (const c of p.courses)
+    c._hay = [c.title, c.code, c.description, c.courseInfo, c.category,
+      c.prerequisites, p.name].join(" ").toLowerCase();
 }
 
 let compare = JSON.parse(localStorage.getItem("mcps-compare") || "[]").filter(id => byId[id]);
@@ -136,21 +143,33 @@ function compareCheckbox(p){
 document.addEventListener("change", e => {
   const cb = e.target.closest("[data-compare]");
   if (!cb) return;
-  if (cb.checked && compare.length >= 3){ cb.checked = false; alert("You can compare up to 3 programs."); return; }
+  if (cb.checked && compare.length >= 3){ cb.checked = false; alert("You can compare up to 3 programs/collections."); return; }
   setCompare(cb.checked ? [...compare, cb.dataset.compare] : compare.filter(id => id !== cb.dataset.compare));
 });
 
-const filters = {region:"", center:"", grade:"", school:"", q:""};
-function filterBar(showGrade=true){
+const filters = {section:"", collection:"", region:"", center:"", grade:"",
+                 school:"", q:"", includeUnspecified:true};
+let courseLimit = 100;
+function filterBar(){
   const schools = [...new Set(D.programs.flatMap(p => p.schools.map(s => s.name)))].sort();
+  const collOptions = ["centers","departmental","cte"].map(sec =>
+    `<optgroup label="${esc(SECTION_NAME[sec])}">` +
+    D.programs.filter(p => p.section === sec).map(p =>
+      `<option value="${p.id}" ${filters.collection===p.id?"selected":""}>${esc(p.name)}</option>`).join("") +
+    `</optgroup>`).join("");
   return `<div class="filters"><div class="row">
-    <label>Search<input type="search" id="f-q" placeholder="Program, course, code, keyword…" value="${esc(filters.q)}"></label>
+    <label>Search<input type="search" id="f-q" placeholder="Course, code, program, keyword…" value="${esc(filters.q)}"></label>
+    <label>Section<select id="f-section"><option value="">All sections</option>
+      ${["centers","departmental","cte"].map(s=>`<option value="${s}" ${filters.section===s?"selected":""}>${esc(SECTION_NAME[s])}</option>`).join("")}</select></label>
+    <label>Program / collection<select id="f-collection"><option value="">All programs &amp; collections</option>${collOptions}</select></label>
     <label>Region<select id="f-region"><option value="">All regions</option>
       ${D.regions.map(r=>`<option ${filters.region===r.name?"selected":""}>${esc(r.name)}</option>`).join("")}</select></label>
     <label>Center<select id="f-center"><option value="">All centers</option>
       ${D.centers.map(c=>`<option value="${c.id}" ${filters.center===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>
-    ${showGrade?`<label>Grade<select id="f-grade"><option value="">All grades</option>
-      ${[9,10,11,12].map(g=>`<option value="${g}" ${filters.grade==g?"selected":""}>Grade ${g}</option>`).join("")}</select></label>`:""}
+    <label>Grade<select id="f-grade"><option value="">All grades</option>
+      ${[9,10,11,12].map(g=>`<option value="${g}" ${filters.grade==g?"selected":""}>Grade ${g}</option>`).join("")}</select></label>
+    <label class="check"><input type="checkbox" id="f-unspec" ${filters.includeUnspecified?"checked":""}>
+      Include courses with no grade specified in the source PDF</label>
     <label>Host school<select id="f-school"><option value="">All schools</option>
       ${schools.map(s=>`<option ${filters.school===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>
     <button type="button" class="secondary" id="f-clear">Clear filters</button>
@@ -158,56 +177,124 @@ function filterBar(showGrade=true){
 }
 function wireFilters(rerender){
   const on = (id,key) => { const el=$(id); if(el) el.oninput = el.onchange = () => {
-    filters[key]=el.value; rerender(false);
+    filters[key] = el.type === "checkbox" ? el.checked : el.value;
+    courseLimit = 100;
+    rerender();
     const again=$(id); if(again){ again.focus();
       if(key==="q") again.setSelectionRange(again.value.length, again.value.length); }
   }; };
-  on("#f-q","q"); on("#f-region","region"); on("#f-center","center"); on("#f-grade","grade"); on("#f-school","school");
-  const c=$("#f-clear"); if(c) c.onclick=()=>{Object.assign(filters,{region:"",center:"",grade:"",school:"",q:""}); rerender(true);};
+  on("#f-q","q"); on("#f-section","section"); on("#f-collection","collection");
+  on("#f-region","region"); on("#f-center","center"); on("#f-grade","grade");
+  on("#f-school","school"); on("#f-unspec","includeUnspecified");
+  const c=$("#f-clear"); if(c) c.onclick=()=>{
+    Object.assign(filters,{section:"",collection:"",region:"",center:"",grade:"",
+                           school:"",q:"",includeUnspecified:true});
+    courseLimit = 100; rerender();};
 }
-function programMatches(p){
-  if (filters.region && !p.regions.includes(filters.region)) return false;
-  if (filters.center && p.center !== filters.center) return false;
-  if (filters.school && !p.schools.some(s=>s.name===filters.school)) return false;
-  if (filters.grade && !(p.sequence && (p.sequence[filters.grade]||[]).length)) return false;
-  if (filters.q){
-    const q = filters.q.toLowerCase();
-    const hay = [p.name,p.center,p.description,p.schools.map(s=>s.name).join(" "),
-      p.courses.map(c=>[c.title,c.code,c.description].join(" ")).join(" ")].join(" ").toLowerCase();
-    if (!hay.includes(q)) return false;
-  }
-  return true;
+// Returns null if the collection passes region/school filters, else a reason
+// key ("unspecified" when the PDF simply does not state availability).
+function collectionBlock(p){
+  if (filters.section && p.section !== filters.section) return "section";
+  if (filters.collection && p.id !== filters.collection) return "collection";
+  if (filters.center && p.center !== filters.center) return "center";
+  if (filters.region && !p.regions.includes(filters.region))
+    return p.schools.length ? "region" : "unspecified-availability";
+  if (filters.school && !p.schools.some(s => s.name === filters.school))
+    return p.schools.length ? "school" : "unspecified-availability";
+  return null;
+}
+function gradePass(c){
+  if (!filters.grade) return true;
+  if (c.grades.includes(Number(filters.grade))) return true;
+  return !c.grades.length && filters.includeUnspecified;
+}
+function filterNotes(excluded){
+  const notes = [];
+  if (excluded.unspecifiedAvailability)
+    notes.push(`${excluded.unspecifiedAvailability} collection(s) are hidden by the region/school
+      filter because the source PDF does not specify their school/region availability
+      (departmental courses) — clear the region/school filter to see them.`);
+  if (filters.grade && !filters.includeUnspecified && excluded.unspecifiedGrade)
+    notes.push(`${excluded.unspecifiedGrade} course listing(s) with no grade level specified in
+      the source PDF are hidden by the grade filter — tick “Include courses with no grade
+      specified” to show them.`);
+  if (filters.grade && filters.includeUnspecified && excluded.unspecifiedGradeShown)
+    notes.push(`Showing ${excluded.unspecifiedGradeShown} listing(s) whose grade level is not
+      specified in the source PDF (included by the checkbox above), alongside Grade
+      ${esc(filters.grade)} courses.`);
+  return notes.map(n => `<div class="note">${n}</div>`).join("");
+}
+
+function badges(p){
+  const main = p.section === "centers" ? esc(p.center) + " Center"
+    : p.section === "cte" ? "CTE Program of Study" : "Departmental";
+  return `<span class="badge">${main}</span>` +
+    p.regions.map(r => `<span class="badge region">${esc(r)}</span>`).join("");
+}
+function availabilityLine(p){
+  if (p.schools.length)
+    return "Available at: " + p.schools.map(s => esc(s.name)).join(", ");
+  return "Availability by school/region: not specified in the source PDF — check with your school.";
 }
 function programCard(p){
   return `<div class="card">
-    <span class="badge">${esc(p.center)} Center</span>
-    ${p.regions.map(r=>`<span class="badge region">${esc(r)}</span>`).join("")}
+    ${badges(p)}
     <h3 style="margin:.4em 0"><a href="#/program/${p.id}">${esc(p.name)}</a></h3>
-    <p class="meta">${p.schools.length? "Available at: "+p.schools.map(s=>esc(s.name)).join(", ") : "Host schools: not specified in the source PDF"}</p>
+    <p class="meta">${availabilityLine(p)}</p>
+    ${p.section==="cte" && (p.careerCluster || p.gradesServed || p.credential) ?
+      `<p class="meta">${[p.careerCluster && "Cluster: "+esc(p.careerCluster),
+        p.gradesServed && "Grades served: "+esc(p.gradesServed),
+        p.credential && "Credential: "+esc(p.credential)].filter(Boolean).join(" · ")}</p>` : ""}
     <p>${esc(p.description.slice(0,220))}${p.description.length>220?"…":""}</p>
-    <p class="meta">${p.courses.length} courses listed · Source PDF pp. ${p.pages[0]}${p.pages[1]>p.pages[0]?"–"+p.pages[1]:""}</p>
+    <p class="meta">${p.courses.length} courses listed · Source PDF ${pages(p)}</p>
     ${compareCheckbox(p)}
   </div>`;
 }
 
 function viewHome(){
-  const totalCourses = D.programs.reduce((n,p)=>n+p.courses.length,0);
+  const bySec = sec => D.programs.filter(p => p.section === sec);
+  const counts = sec => {
+    const ps = bySec(sec);
+    return {collections: ps.length,
+            listings: ps.reduce((n,p)=>n+p.courses.length,0),
+            unique: new Set(ps.flatMap(p=>p.courses.map(c=>c.code))).size};
+  };
+  const cen = counts("centers"), dep = counts("departmental"), cte = counts("cte");
+  const total = cen.listings + dep.listings + cte.listings;
+  const uniqueAll = new Set(D.programs.flatMap(p=>p.courses.map(c=>c.code))).size;
+  const secCard = (sec, title, blurb, c) => `<div class="card">
+    <h3 style="margin-top:0">${title}</h3><p>${blurb}</p>
+    <p class="meta">${c.collections} programs/collections · ${c.listings} course listings ·
+    ${c.unique} distinct course codes</p>
+    <button type="button" data-section="${sec}">Browse ${title}</button></div>`;
   $("#app").innerHTML = `
-  <h2>The Centers of Montgomery County</h2>
-  <p>${esc(D.overview.centersIntro)}</p>
-  <div class="card"><h3 style="margin-top:0">How application works (per the source PDF)</h3>
+  <h2>All MCPS high school courses, in one guide</h2>
+  <p>This guide includes <strong>every course table</strong> in the MCPS High School Program of
+  Study 2027–2028 (printed pp.16–252): <strong>${total} course listings</strong> covering
+  <strong>${uniqueAll} distinct course codes</strong> across ${D.programs.length}
+  programs/collections. A course used by several programs appears in each, so listings exceed
+  distinct codes. Try <a href="#/courses">Course Search</a> for a specific course
+  (for example, “Multivariable Calculus”), or browse by section:</p>
+  <div class="grid">
+    ${secCard("centers","Centers (Regional Programs)", esc(D.overview.centersIntro), cen)}
+    ${secCard("departmental","Departmental Course Offerings", esc(D.overview.departmentalIntro), dep)}
+    ${secCard("cte","CTE Programs of Study", esc(D.overview.cteIntro), cte)}
+  </div>
+  <div class="card"><h3 style="margin-top:0">How Center application works (per the source PDF)</h3>
     <p>${esc(D.overview.application)}</p><p>${esc(D.overview.middleCollegeNote)}</p>
-    <p class="meta">This guide covers ${D.programs.length} programs and ${totalCourses} course listings
-    (a course offered in several programs appears in each). Use <a href="#/programs">Programs</a> to browse by
-    region/center/grade, <a href="#/courses">Course Search</a> to search every course, and
-    <a href="#/compare">Compare</a> to view up to 3 programs side by side.</p></div>
+    <p class="meta">Use <a href="#/programs">Programs &amp; Collections</a> to browse by
+    section/region/center/grade/school, <a href="#/courses">Course Search</a> to search every
+    course, and <a href="#/compare">Compare</a> to view up to 3 programs/collections side by side.
+    Grade levels are shown only where the source PDF states them (Center sequence grids,
+    departmental pathway charts, or the course title); otherwise the guide says
+    “Grade level not specified in the source PDF.”</p></div>
   <h3>Six regions and their high schools (p.210)</h3>
   <div class="grid">${D.regions.map(r=>{
-    const progs = D.programs.filter(p=>p.regions.includes(r.name));
+    const progs = D.programs.filter(p=>p.section==="centers" && p.regions.includes(r.name));
     return `<div class="card"><h3 style="margin-top:0">${esc(r.name)} Region</h3>
       <p class="meta">High schools: ${r.schools.map(esc).join(", ")}</p>
       <p>${progs.length} Center programs available in this region.</p>
-      <button type="button" data-region="${esc(r.name)}">See ${esc(r.name)} programs</button></div>`;
+      <button type="button" data-region="${esc(r.name)}">See ${esc(r.name)} Center programs</button></div>`;
   }).join("")}</div>
   <h3>Centers (themes)</h3>
   <div class="grid">${D.centers.map(c=>{
@@ -217,34 +304,71 @@ function viewHome(){
       <p>${progs.length} program${progs.length===1?"":"s"}: ${progs.map(p=>`<a href="#/program/${p.id}">${esc(p.name)}</a>`).join(", ")}</p></div>`;
   }).join("")}</div>`;
   document.querySelectorAll("[data-region]").forEach(b=>b.onclick=()=>{
-    Object.assign(filters,{region:b.dataset.region,center:"",grade:"",school:"",q:""});
+    Object.assign(filters,{section:"centers",collection:"",region:b.dataset.region,
+                           center:"",grade:"",school:"",q:""});
+    location.hash = "#/programs";
+  });
+  document.querySelectorAll("[data-section]").forEach(b=>b.onclick=()=>{
+    Object.assign(filters,{section:b.dataset.section,collection:"",region:"",
+                           center:"",grade:"",school:"",q:""});
     location.hash = "#/programs";
   });
 }
 
 function viewPrograms(){
-  const list = D.programs.filter(programMatches);
-  const groups = D.centers.map(c=>[c, list.filter(p=>p.center===c.id)]).filter(([,ps])=>ps.length);
-  $("#app").innerHTML = `<h2>Programs</h2>
-    <p class="meta">Filter by your region first — per the source PDF, students may apply to Center programs within their home region.</p>
+  const excluded = {unspecifiedAvailability:0};
+  const list = D.programs.filter(p => {
+    const block = collectionBlock(p);
+    if (block === "unspecified-availability") excluded.unspecifiedAvailability++;
+    if (block) return false;
+    if (filters.q && !p._hay.includes(filters.q.toLowerCase())) return false;
+    if (filters.grade && p.courses.length &&
+        !p.courses.some(c => gradePass(c))) return false;
+    return true;
+  });
+  const groups = [];
+  for (const sec of ["centers","departmental","cte"]){
+    const ps = list.filter(p => p.section === sec);
+    if (!ps.length) continue;
+    if (sec === "centers"){
+      for (const c of D.centers){
+        const sub = ps.filter(p => p.center === c.id);
+        if (sub.length) groups.push([c.name + " — " + c.expansion, sub]);
+      }
+    } else groups.push([SECTION_NAME[sec], ps]);
+  }
+  $("#app").innerHTML = `<h2>Programs &amp; Collections</h2>
+    <p class="meta">Center programs are regional — per the source PDF, students may apply to
+    Center programs within their home region. Departmental collections group courses by subject
+    area; the PDF does not specify school/region availability for them. CTE Programs of Study
+    list the schools where the PDF says each is available.</p>
     ${filterBar()}
-    <p class="meta">${list.length} of ${D.programs.length} programs shown.</p>
-    ${groups.length? groups.map(([c,ps])=>`<h3>${esc(c.name)} — ${esc(c.expansion)}</h3>
+    ${filterNotes(excluded)}
+    <p class="meta">${list.length} of ${D.programs.length} programs/collections shown.</p>
+    ${groups.length? groups.map(([title,ps])=>`<h3>${esc(title)}</h3>
       <div class="grid">${ps.map(programCard).join("")}</div>`).join("")
-      : `<div class="card empty">No programs match these filters.</div>`}`;
+      : `<div class="card empty">No programs/collections match these filters.</div>`}`;
   wireFilters(viewPrograms);
   renderCompareBar();
 }
 
+function gradeLine(c){
+  return c.grades.length
+    ? `<span><b>Grade level:</b> ${c.grades.map(g=>"Grade "+g).join(", ")}` +
+      (c.gradeSource ? ` <span class="meta">(${esc(c.gradeSource)})</span>` : "") + `</span>`
+    : `<span><b>Grade level:</b> not specified in the source PDF</span>`;
+}
 function courseHTML(c, p){
   return `<div class="course">
-    <h4>${esc(c.title)} <span class="meta">(${esc(c.code)})</span></h4>
+    <h4>${esc(c.title)} <span class="meta">(${esc(c.code)})</span>
+    ${c.kind==="elective"?`<span class="badge elective">Elective</span>`:""}</h4>
     <div class="kv">
       <span><b>Credit/semester:</b> ${esc(c.creditPerSemester)}</span>
       <span><b>Course info:</b> ${esc(c.courseInfo||"—")}</span>
       <span><b>Level:</b> ${esc(c.level)}</span>
       <span><b>Prerequisites:</b> ${esc(c.prerequisites||"None listed in the source PDF")}</span>
-      ${c.grades.length?`<span><b>In grade sequence:</b> ${c.grades.map(g=>"Grade "+g).join(", ")}</span>`:""}
+      ${gradeLine(c)}
+      ${c.category?`<span><b>Subsection:</b> ${esc(c.category)}</span>`:""}
       <span><b>Source:</b> p.${c.page}</span>
     </div>
     <p>${esc(c.description||"No description in the source PDF.")}</p>
@@ -253,97 +377,141 @@ function courseHTML(c, p){
 
 function viewProgram(id){
   const p = byId[id];
-  if (!p){ $("#app").innerHTML = `<div class="card empty">Program not found. <a href="#/programs">Back to programs</a></div>`; return; }
-  const seq = p.sequence ? `<h3>Grade-by-grade sequence (as printed, p.${p.pages[0]})</h3>
+  if (!p){ $("#app").innerHTML = `<div class="card empty">Program/collection not found. <a href="#/programs">Back to programs &amp; collections</a></div>`; return; }
+  const seqTitle = p.section === "departmental"
+    ? `Grade-level pathway chart (as printed)` : `Grade-by-grade sequence (as printed)`;
+  const seq = p.sequence ? `<h3>${seqTitle}</h3>
     <table class="seq"><tr>${[9,10,11,12].map(g=>`<th>Grade ${g}</th>`).join("")}</tr>
     <tr>${[9,10,11,12].map(g=>`<td><ul>${(p.sequence[g]||[]).map(s=>`<li>${esc(s)}</li>`).join("")||"<li>—</li>"}</ul></td>`).join("")}</tr></table>
     ${p.sequenceNote?`<p class="meta">${esc(p.sequenceNote)}</p>`:""}`
-    : `<p class="meta">No grade-by-grade sequence grid is printed for this program in the source PDF.</p>`;
+    : (p.section === "cte" ? "" :
+       `<p class="meta">No grade-by-grade sequence/pathway chart is printed for this ` +
+       `${p.section==="centers"?"program":"collection"} in the source PDF.</p>`);
+  const cteMeta = p.section === "cte" ? `<div class="card">
+      <h3 style="margin-top:0">Program details (as printed, p.${p.pages[0]})</h3>
+      <div class="kv">
+        ${p.careerCluster?`<span><b>Career cluster:</b> ${esc(p.careerCluster)}</span>`:""}
+        ${p.gradesServed?`<span><b>Grades served:</b> ${esc(p.gradesServed)}</span>`:""}
+        ${p.credential?`<span><b>Credential:</b> ${esc(p.credential)}</span>`:""}
+      </div>
+      ${p.sequenceText.length?`<details class="seqtext"><summary>Grade-level course sequences and prerequisites (as printed)</summary>
+        <pre>${esc(p.sequenceText.join("\n"))}</pre></details>`:""}
+      ${p.programStatus.length?`<details class="seqtext"><summary>Program status — concentrator / completer options (as printed)</summary>
+        <pre>${esc(p.programStatus.join("\n"))}</pre></details>`:""}
+    </div>` : "";
+  // group courses by subsection/category, preserving printed order
+  const cats = [];
+  for (const c of p.courses){
+    const key = c.category || "";
+    let g = cats.find(x => x.key === key);
+    if (!g){ g = {key, courses:[]}; cats.push(g); }
+    g.courses.push(c);
+  }
+  const coursesHTML = p.courses.length ? cats.map(g =>
+      `${g.key?`<h4>${esc(g.key)}${g.courses.some(c=>c.kind==="elective")?' <span class="badge elective">Electives</span>':""}</h4>`:""}
+       <div class="card">${g.courses.map(c=>courseHTML(c,p)).join("")}</div>`).join("")
+    : `<div class="card"><p>No course table is printed for this program in the source PDF.
+        Per p.252, college credits are earned through a combination of courses, including Advanced
+        Placement courses and corresponding test scores, and/or Montgomery College courses.</p></div>`;
   $("#app").innerHTML = `
-    <p><a href="#/programs">← All programs</a></p>
-    <span class="badge">${esc(p.center)} Center</span>
-    ${p.regions.map(r=>`<span class="badge region">${esc(r)} Region</span>`).join("")}
+    <p><a href="#/programs">← All programs &amp; collections</a></p>
+    ${badges(p)}
     <h2>${esc(p.name)}</h2>
     <p>${esc(p.description)}</p>
     <div class="card"><h3 style="margin-top:0">Where it is available</h3>
-      ${p.schools.length?`<table><tr><th>Host school</th><th>Region</th></tr>
-        ${p.schools.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.region)}</td></tr>`).join("")}</table>`
-        :`<p>Not specified in the source PDF.</p>`}
-      <p class="meta">As printed: “${esc(p.availableRaw)}” · Source PDF pp. ${p.pages[0]}${p.pages[1]>p.pages[0]?"–"+p.pages[1]:""}
-      · Regions mapped using the table on p.210.</p>
+      ${p.schools.length?`<table><tr><th>School</th><th>Region</th></tr>
+        ${p.schools.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.region)}</td></tr>`).join("")}</table>
+        <p class="meta">As printed: “${esc(p.availableRaw)}” · Regions mapped using the table on p.210
+        (Thomas Edison High School of Technology is not in that table).</p>`
+        :`<p>${esc(p.availabilityNote || "Availability by school/region: not specified in the source PDF — check with your school.")}</p>`}
+      <p class="meta">Source PDF ${pages(p)} · ${p.courses.length} courses listed</p>
       ${compareCheckbox(p)}</div>
+    ${cteMeta}
     ${seq}
     ${p.electives.map(e=>`<h3>${esc(e.heading)} (p.${e.page})</h3>
       <div class="card"><p>${e.items.map(esc).join(" · ")}</p></div>`).join("")}
     <h3>Courses (${p.courses.length})</h3>
-    ${p.courses.length?`<div class="card">${p.courses.map(c=>courseHTML(c,p)).join("")}</div>`
-      :`<div class="card"><p>No course table is printed for this program in the source PDF.
-        Per p.252, college credits are earned through a combination of courses, including Advanced
-        Placement courses and corresponding test scores, and/or Montgomery College courses.</p></div>`}`;
+    ${coursesHTML}`;
   renderCompareBar();
 }
 
-function viewCourses(rebuildBar=true){
+function viewCourses(){
+  const excluded = {unspecifiedAvailability:0, unspecifiedGrade:0, unspecifiedGradeShown:0};
   const rows = [];
   for (const p of D.programs){
-    if (filters.region && !p.regions.includes(filters.region)) continue;
-    if (filters.center && p.center !== filters.center) continue;
-    if (filters.school && !p.schools.some(s=>s.name===filters.school)) continue;
+    const block = collectionBlock(p);
+    if (block === "unspecified-availability") excluded.unspecifiedAvailability++;
+    if (block) continue;
     for (const c of p.courses){
-      if (filters.grade && !c.grades.includes(Number(filters.grade))) continue;
-      if (filters.q){
-        const hay = [c.title,c.code,c.description,c.courseInfo,p.name].join(" ").toLowerCase();
-        if (!hay.includes(filters.q.toLowerCase())) continue;
-      }
+      if (filters.grade && !c.grades.length){
+        if (filters.includeUnspecified) excluded.unspecifiedGradeShown++;
+        else { excluded.unspecifiedGrade++; continue; }
+      } else if (!gradePass(c)) continue;
+      if (filters.q && !c._hay.includes(filters.q.toLowerCase())) continue;
       rows.push([p,c]);
     }
   }
+  const shown = rows.slice(0, courseLimit);
   $("#app").innerHTML = `<h2>Course Search</h2>
-    <p class="meta">Every course in every Center program's course table. A course used by several
-    programs appears once per program. Grade tags show where the course appears in the program's
-    printed grade sequence (matched by title).</p>
+    <p class="meta">Every course in the source PDF — Center programs, departmental offerings
+    (including electives), and CTE Programs of Study. A course used by several
+    programs/collections appears once per program/collection. Grade levels are shown only where
+    the PDF states them.</p>
     ${filterBar()}
-    <p class="meta">${rows.length} course listings shown.</p>
-    ${rows.length?`<div class="card">${rows.map(([p,c])=>`
-      <div class="course"><span class="badge">${esc(p.center)}</span>
-      ${p.regions.map(r=>`<span class="badge region">${esc(r)}</span>`).join("")}
-      <h4>${esc(c.title)} <span class="meta">(${esc(c.code)})</span></h4>
-      <p class="meta">Program: <a href="#/program/${p.id}">${esc(p.name)}</a> ·
-      Available at: ${p.schools.map(s=>esc(s.name)).join(", ")||"not specified in the source PDF"}</p>
+    ${filterNotes(excluded)}
+    <p class="meta">Showing ${shown.length} of ${rows.length} course listings` +
+    (rows.length > shown.length ? ` — refine your search or show more below.` : `.`) + `</p>
+    ${shown.length?`<div class="card">${shown.map(([p,c])=>`
+      <div class="course">${badges(p)}
+      <h4>${esc(c.title)} <span class="meta">(${esc(c.code)})</span>
+      ${c.kind==="elective"?`<span class="badge elective">Elective</span>`:""}</h4>
+      <p class="meta">${p.section==="departmental"?"Collection":"Program"}:
+      <a href="#/program/${p.id}">${esc(p.name)}</a> · ${availabilityLine(p)}</p>
       <div class="kv"><span><b>Credit/semester:</b> ${esc(c.creditPerSemester)}</span>
       <span><b>Course info:</b> ${esc(c.courseInfo||"—")}</span>
       <span><b>Level:</b> ${esc(c.level)}</span>
       <span><b>Prerequisites:</b> ${esc(c.prerequisites||"None listed in the source PDF")}</span>
-      ${c.grades.length?`<span><b>In grade sequence:</b> ${c.grades.map(g=>"Grade "+g).join(", ")}</span>`:""}
+      ${gradeLine(c)}
+      ${c.category?`<span><b>Subsection:</b> ${esc(c.category)}</span>`:""}
       <span><b>Source:</b> p.${c.page}</span></div>
-      <p>${esc(c.description)}</p></div>`).join("")}</div>`
+      <p>${esc(c.description)}</p></div>`).join("")}</div>
+      ${rows.length > shown.length ?
+        `<p><button type="button" id="show-more">Show more (${rows.length - shown.length} remaining)</button></p>` : ""}`
       :`<div class="card empty">No courses match these filters.</div>`}`;
   wireFilters(viewCourses);
+  const more = $("#show-more");
+  if (more) more.onclick = () => { courseLimit += 100; viewCourses(); };
   renderCompareBar();
 }
 
 function viewCompare(){
   const ps = compare.map(id=>byId[id]);
   if (!ps.length){
-    $("#app").innerHTML = `<h2>Compare Programs</h2><div class="card">
-      <p>Select up to 3 programs using the “Compare” checkbox on program cards, then come back here.</p>
-      <p><a href="#/programs">Browse programs</a></p></div>`;
+    $("#app").innerHTML = `<h2>Compare Programs &amp; Collections</h2><div class="card">
+      <p>Select up to 3 programs/collections using the “Compare” checkbox on their cards, then come back here.</p>
+      <p><a href="#/programs">Browse programs &amp; collections</a></p></div>`;
     renderCompareBar(); return;
   }
   const row = (label, fn) => `<tr><th>${label}</th>${ps.map(p=>`<td>${fn(p)}</td>`).join("")}</tr>`;
-  $("#app").innerHTML = `<h2>Compare Programs</h2>
+  $("#app").innerHTML = `<h2>Compare Programs &amp; Collections</h2>
   <table><tr><th></th>${ps.map(p=>`<th><a href="#/program/${p.id}">${esc(p.name)}</a></th>`).join("")}</tr>
-  ${row("Center", p=>esc(p.center)+" Center")}
-  ${row("Regions", p=>p.regions.map(esc).join(", ")||"Not specified in the source PDF")}
-  ${row("Host schools", p=>p.schools.map(s=>esc(s.name)+" ("+esc(s.region)+")").join("<br>")||"Not specified in the source PDF")}
+  ${row("Section", p=>esc(SECTION_NAME[p.section]) +
+      (p.section==="centers" ? " — "+esc(p.center)+" Center" : ""))}
+  ${row("Regions", p=>p.regions.map(esc).join(", ")||
+      "Not specified in the source PDF — check with your school")}
+  ${row("Schools", p=>p.schools.map(s=>esc(s.name)+" ("+esc(s.region)+")").join("<br>")||
+      "Not specified in the source PDF — check with your school")}
+  ${row("Career cluster / grades served / credential", p=> p.section==="cte" ?
+      [p.careerCluster, p.gradesServed && "Grades "+p.gradesServed, p.credential]
+        .filter(Boolean).map(esc).join("<br>") || "—" : "—")}
   ${row("Description", p=>esc(p.description))}
-  ${[9,10,11,12].map(g=>row("Grade "+g+" sequence",
+  ${[9,10,11,12].map(g=>row("Grade "+g+" sequence/pathway",
       p=>p.sequence&&(p.sequence[g]||[]).length? "<ul>"+p.sequence[g].map(s=>"<li>"+esc(s)+"</li>").join("")+"</ul>"
         : "Not specified in the source PDF")).join("")}
   ${row("Courses listed", p=>String(p.courses.length))}
   ${row("Course titles", p=>p.courses.map(c=>esc(c.title)+" ("+esc(c.code)+", "+esc(c.creditPerSemester)+" cr)").join("<br>")||"No course table in the source PDF")}
   ${row("Elective offerings", p=>p.electives.map(e=>esc(e.heading)+": "+e.items.map(esc).join(", ")).join("<br>")||"—")}
-  ${row("Source pages", p=>"pp. "+p.pages[0]+(p.pages[1]>p.pages[0]?"–"+p.pages[1]:""))}
+  ${row("Source pages", p=>pages(p))}
   </table>
   <p><button type="button" class="secondary" onclick="localStorage.removeItem('mcps-compare');location.reload()">Clear comparison</button></p>`;
   renderCompareBar();

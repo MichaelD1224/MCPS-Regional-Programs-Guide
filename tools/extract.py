@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Extract MCPS Regional (Centers) program + course data from hs-pos-v21.pdf.
+"""Extract ALL course data from hs-pos-v21.pdf for the MCPS Regional Programs Guide.
 
 SOLE SOURCE: MCPS High School Program of Study 2027-2028 (hs-pos-v.21.pdf).
-Scope: printed pages 210-252 (The Centers of Montgomery County) plus the
-regional listings / application text on printed pages 8-10.
+Scope: every course table in the PDF — Departmental Course Offerings
+(printed pp.16-69, incl. Alternative Learning Outcomes pp.68-69),
+CTE Programs of Study (pp.70-209), and The Centers of Montgomery County
+(pp.210-252) — plus regional listings/application text on pp.8-10 and the
+regions table on p.210.
 
 Method: PyMuPDF word coordinates. Course tables have fixed columns
 (title | code | credit | info | prerequisites | level marker) and a
-full-width description paragraph under each row. The grade 9-12 sequence
-grids are four fixed columns with bullet items.
+full-width description paragraph under each row. Split codes printed with
+spaces (e.g. "ITC 2005A/B", "SCI2060 A/B", "ART2214A/ B") and BX suffixes
+are normalized. A completeness audit in tools/qa-report.json reconciles
+every course-code-like token in the PDF text (pp.16-252) against the
+extracted codes.
 
 Usage (from repo root):
     python3 tools/extract.py --pdf /path/to/hs-pos-v21.pdf
@@ -63,6 +69,53 @@ PROGRAMS = [
 ]
 LAST_PAGE = 252
 
+# Departmental collections (printed pp.16-69): (name, first page, last page).
+# Page ranges from the Contents (pp.ii-iii); Interdisciplinary/Research is
+# p.67 and Alternative Learning Outcomes (ALO) pp.68-69 as printed.
+DEPARTMENTS = [
+    ("Computer Science, Engineering, or Technology Education", 16, 17),
+    ("English Language Arts and Reading", 18, 22),
+    ("English Language Development (ELD) Program", 23, 23),
+    ("Health Education / Physical Education", 24, 26),
+    ("Mathematics", 27, 31),
+    ("Science", 32, 36),
+    ("Social Studies", 37, 43),
+    ("Visual & Performing Arts", 44, 56),
+    ("World Languages", 57, 64),
+    ("Career Connected Learning", 65, 66),
+    ("Interdisciplinary and Research Courses", 67, 67),
+    ("Alternative Learning Outcomes (ALO)", 68, 69),
+]
+# Departmental pages with a printed grade-level pathway chart.
+PATHWAY_PAGES = {"English Language Arts and Reading": 18, "Mathematics": 27,
+                 "Science": 32, "Social Studies": 37}
+
+# CTE Programs of Study (printed pp.70-209): (name as in Contents, first page).
+CTE_PROGRAMS = [
+    ("Advanced Manufacturing", 70), ("Agricultural Science", 73),
+    ("Horticulture", 76), ("Animation & Game Design", 78),
+    ("Graphic Communications", 81), ("Video and Audio Production", 84),
+    ("Architectural Design and Drafting", 87), ("Carpentry", 93),
+    ("Electrical", 99),
+    ("Heating, Ventilation, Air Conditioning and Refrigeration", 105),
+    ("Masonry", 111), ("Plumbing", 114), ("Computer Programming", 117),
+    ("Cybersecurity", 120), ("Machine Learning and Data Science", 125),
+    ("Networking Systems", 128), ("Early Childhood Education", 133),
+    ("Teacher Academy of Maryland (TAM)", 136),
+    ("Financial Services and Accounting", 139), ("Biomedical Science", 142),
+    ("Biotechnology", 145), ("Certified Clinical Medical Assistant", 148),
+    ("Certified Nursing Assistant", 151), ("Cosmetology", 156),
+    ("Pharmacy Technician", 159), ("Physical Rehabilitation", 162),
+    ("Culinary Arts", 165), ("Hotel and Resort Management", 170),
+    ("Management and Entrepreneurship", 174), ("Marketing Services", 178),
+    ("Criminal Justice and Law Enforcement", 181), ("Firefighter", 187),
+    ("Emergency Medical Technician", 189),
+    ("Junior Reserve Officers' Training Corps (JROTC)", 192),
+    ("Aeronautics, Aviation, Aerospace Science and Technology", 195),
+    ("Automotive Collision", 198), ("Automotive Technology", 204),
+]
+CTE_LAST_PAGE = 209
+
 # Regions + high schools, printed p.210 table (verbatim names).
 REGIONS = [
     ("Southern", ["Bethesda-Chevy Chase", "Montgomery Blair", "Albert Einstein",
@@ -98,6 +151,11 @@ ALIASES = {
     "SPRINGBROOK": "Springbrook", "WATKINS MILL": "Watkins Mill",
     "PAINT BRANCH": "Paint Branch", "CLARKSBURG": "Clarksburg",
     "ROCKVILLE": "Rockville", "WHEATON": "Wheaton",
+    "BETHESDA CHEVY CHASE": "Bethesda-Chevy Chase",
+    "COL. ZADOK MAGRUDGER": "Col. Zadok Magruder",  # as printed p.195
+    "COL ZADOK MAGRUDGER": "Col. Zadok Magruder",
+    "THOMAS EDISON": "Thomas Edison High School of Technology",
+    "EDISON": "Thomas Edison High School of Technology",
 }
 
 CODE_RE = re.compile(r"^[A-Z]{2,4}\d{3,4}[A-Z]?(?:/[A-Z])?$")
@@ -344,67 +402,592 @@ def parse_electives(doc, first, last):
     return out
 
 
-def parse_courses(doc, first, last, qa):
-    courses = []
+FULL_CODE_RE = re.compile(r"^[A-Z]{3}\d{4}(?:A/BX|A/B/BX|A/B/X|BX|A/B|[A-Z](?:/[A-Z])?)?$")
+CODE_PREFIX_RE = re.compile(r"^[A-Z]{3}$")
+CODE_NUM_RE = re.compile(r"^\d{4}(?:A/BX|A/B/BX|BX|A/B|[A-Z](?:/[A-Z])?)?$")
+CODE_SLASH_RE = re.compile(r"^[A-Z]{3}\d{4}[A-Z]/$")
+
+STOP_PATTERNS = [
+    r"^COURSE TITLE", r"^PER SEMESTER", r"^POS IN\b", r"^AVAILABLE AT\b",
+    r"^CAREER CLUSTER", r"^PROGRAM PURPOSE", r"^PROGRAM STATUS",
+    r"^GRADE-LEVEL COURSE", r"^CONCENTRATOR", r"^COMPLETER",
+    r"^INDUSTRY-RECOGNIZED", r"^PRIMARY CREDENTIAL", r"^DUAL ENROLLMENT AND ALL",
+    r"^Electives( \(Cont\.\))?$", r"^IB Courses$",
+    r"^Concentrated Physical Education", r"^Specialty Physical Education",
+    r"^[A-Z]( [A-Z]){4,}",  # spaced-out section headings
+]
+
+
+def is_stop_line(text):
+    if any(re.search(p, text) for p in STOP_PATTERNS):
+        return True
+    # all-caps heading line (next program / variant heading), not a sentence
+    words = text.split()
+    return len(words) >= 3 and text == text.upper() and any(c.isalpha() for c in text)
+
+
+def find_anchors(words):
+    """Course-code anchors in the code column (x 205-285), including codes
+    printed split across words: 'ITC 2005A/B', 'SCI2060 A/B', 'ART2214A/ B',
+    'SCI 2045 A/B'. Returns [{code, x, y}] sorted by y."""
+    ws = sorted(words, key=lambda w: (round(w[1]), w[0]))
+    anchors, used = [], set()
+    for i, w in enumerate(ws):
+        if i in used or not (205 < w[0] < 280):
+            continue
+        code, span = None, [i]
+        if FULL_CODE_RE.match(w[4]):
+            code = w[4]
+            # append following suffix word(s): 'A/B', 'A /B', '/B', 'BX'
+            if not re.search(r"[A-Z]$", code[7:]):
+                suffix = ""
+                for j in range(i + 1, min(i + 5, len(ws))):
+                    w2 = ws[j]
+                    if abs(w2[1] - w[1]) <= 3 and w[2] <= w2[0] < 300 and \
+                            w2[4] in ("A/B", "/B", "A", "/", "B", "BX", "/BX", "/X"):
+                        suffix += w2[4]; span.append(j)
+                    else:
+                        break
+                if suffix and FULL_CODE_RE.match(code + suffix):
+                    code += suffix
+        elif CODE_SLASH_RE.match(w[4]):
+            code = w[4]
+            for j in range(i + 1, min(i + 4, len(ws))):
+                w2 = ws[j]
+                if abs(w2[1] - w[1]) <= 3 and w2[4] == "B":
+                    code += "B"; span.append(j); break
+        elif CODE_PREFIX_RE.match(w[4]):
+            for j in range(i + 1, min(i + 4, len(ws))):
+                w2 = ws[j]
+                if abs(w2[1] - w[1]) <= 3 and CODE_NUM_RE.match(w2[4]):
+                    code = w[4] + w2[4]; span.append(j)
+                    for k in range(j + 1, min(j + 4, len(ws))):
+                        w3 = ws[k]
+                        if abs(w3[1] - w[1]) <= 3 and w3[4] == "A/B" and not code.endswith("A/B"):
+                            code += "A/B"; span.append(k)
+                        break
+                    break
+        if code:
+            # real table rows carry a credit token on the row line
+            # (CCL2016 Educational Support Aide is non-credit); this rejects
+            # code-shaped tokens in sequence grids, e.g. 'III1200' (p.156)
+            has_credit = any(abs(w2[1] - w[1]) <= 4 and 265 < w2[0] < 340 and
+                             w2[4] in (".25", ".5", "1", "1.0", "1.5", "2")
+                             for w2 in ws)
+            # ALO Life Skills rows (p.69) print no credit column
+            if has_credit or code in ("CCL2016", "EDU2001", "EDU2002",
+                                      "ITC2026", "NSS2007", "NSS2048",
+                                      "ENR2037"):
+                anchors.append({"code": code, "x": w[0], "y": w[1]})
+            used.update(span)
+    return sorted(anchors, key=lambda a: a["y"])
+
+
+def headings_on_page(doc, printed):
+    """Subsection headings (font >= 12pt, not level markers / pathway /
+    spaced section titles): [(y, text)]."""
+    out, seen = [], set()
+    for block in doc[printed + PRINTED_OFFSET - 1].get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            txt = clean(" ".join(s["text"] for s in line["spans"]))
+            size = max((s["size"] for s in line["spans"]), default=0)
+            if not txt or size < 12 or txt in ("*", "}", "⚡"):
+                continue
+            if "GRADE-LEVEL" in txt or "PATHWAYS" in txt or "Program of Study" in txt:
+                continue
+            if len(re.findall(r"\b[A-Z]\b", txt)) >= 5:  # spaced section heading
+                continue
+            y = line["bbox"][1]
+            if (round(y), txt) in seen:
+                continue
+            seen.add((round(y), txt))
+            out.append((y, txt))
+    return sorted(out)
+
+
+def parse_courses(doc, first, last, qa, with_categories=False):
+    """All standard course-table rows on printed pages first..last.
+    Descriptions may continue onto the next page."""
+    # anchors per page
+    page_anchors = {}
+    flat = []  # (page, anchor)
     for printed in range(first, last + 1):
-        words = page_words(doc, printed)
-        anchors = [w for w in words
-                   if CODE_RE.match(w[4]) and 205 < w[0] < 280]
-        anchors.sort(key=lambda w: w[1])
-        ls = lines_of(words)
-        for ai, aw in enumerate(anchors):
-            ay = aw[1]
-            next_y = anchors[ai + 1][1] if ai + 1 < len(anchors) else 740
-            title_parts, prereq_parts, desc_parts = [], [], []
-            credit, info, marker = "", "", ""
-            for y, ws in ls:
-                if y < ay - 18 or y >= next_y - 14 and y > ay + 20:
-                    if y >= next_y - 14 and y > ay + 20:
-                        continue
-                    if y < ay - 18:
-                        continue
-                t = line_text(ws)
-                if "COURSE TITLE" in t or "PER SEMESTER" in t or is_footer(y, t):
-                    continue
+        anchors = find_anchors(page_words(doc, printed))
+        page_anchors[printed] = anchors
+        flat.extend((printed, a) for a in anchors)
+    headings = []
+    if with_categories:
+        for printed in range(first, last + 1):
+            headings.extend((printed, y, t) for y, t in headings_on_page(doc, printed))
+    courses = []
+    for idx, (printed, aw) in enumerate(flat):
+        ay = aw["y"]
+        next_page, next_y = (flat[idx + 1][0], flat[idx + 1][1]["y"]) \
+            if idx + 1 < len(flat) else (last, 9999)
+        title_parts, prereq_parts, desc_parts = [], [], []
+        credit, info, marker = "", "", ""
+        # title / credit / info / prereq / marker from the anchor page
+        for y, ws in lines_of(page_words(doc, printed)):
+            t = line_text(ws)
+            if "COURSE TITLE" in t or "PER SEMESTER" in t or is_footer(y, t):
+                continue
+            if ay - 18 <= y <= ay + 11:
                 left = [w for w in ws if w[0] < 212]
                 right = [w for w in ws if 400 <= w[0] < 520]
-                if ay - 13 <= y <= ay + 11:
-                    if left:
-                        title_parts.append(line_text(left))
-                    if right:
-                        prereq_parts.append(line_text(right))
-                    for w in ws:
-                        if 270 <= w[0] < 330 and abs(y - ay) <= 3:
-                            credit = w[4]
-                        if 330 <= w[0] < 400 and abs(y - ay) <= 3:
-                            info = (info + " " + w[4]).strip()
-                        if w[0] >= 520 and w[4] in LEVELS and ay - 9 <= y <= ay + 3:
-                            marker = w[4]
-                elif ay + 11 < y < next_y - 13:
-                    if left and left[0][0] < 80:
-                        desc_parts.append(t)
-                    elif right and not left:
-                        prereq_parts.append(line_text(right))
-            course = {
-                "title": clean(" ".join(title_parts)),
-                "code": aw[4],
-                "creditPerSemester": credit or "Not specified in the source PDF",
-                "courseInfo": clean(info),
-                "prerequisites": clean(" ".join(prereq_parts)),
-                "level": LEVELS.get(marker, "Not specified in the source PDF"),
-                "levelMarker": marker,
-                "description": clean(" ".join(desc_parts)),
-                "page": printed,
-            }
-            if not course["title"] or not course["description"]:
-                qa.append(f"p.{printed} {course['code']}: title={course['title']!r} "
-                          f"desc_len={len(course['description'])}")
-            courses.append(course)
+                if ay - 13 <= y <= ay + 11 and left:
+                    title_parts.append(line_text(left))
+                if ay - 13 <= y <= ay + 11 and right:
+                    prereq_parts.append(line_text(right))
+                for w in ws:
+                    if 270 <= w[0] < 330 and abs(y - ay) <= 3 and re.fullmatch(r"[\d.]+", w[4]):
+                        credit = w[4]
+                    if 330 <= w[0] < 400 and abs(y - ay) <= 3:
+                        info = (info + " " + w[4]).strip()
+                    if w[0] >= 520 and w[4] in LEVELS and ay - 9 <= y <= ay + 3:
+                        marker = w[4]
+        # description: full-width lines after the row, across page breaks,
+        # stopping at the next anchor or a heading/intro block
+        stop = False
+        for pg in range(printed, min(next_page, printed + 1) + 1):
+            if stop:
+                break
+            for y, ws in lines_of(page_words(doc, pg)):
+                if pg == printed and y <= ay + 11:
+                    continue
+                if pg == next_page and pg != printed and y >= next_y - 13:
+                    stop = True; break
+                if pg == printed and next_page == printed and y >= next_y - 13:
+                    break
+                t = line_text(ws)
+                if is_footer(y, t) or "COURSE TITLE" in t or "PER SEMESTER" in t \
+                        or t.startswith("COURSE CREDIT"):
+                    continue
+                if is_stop_line(t):
+                    stop = True; break
+                left = [w for w in ws if w[0] < 212]
+                right = [w for w in ws if 400 <= w[0] < 520]
+                if left and left[0][0] < 80:
+                    desc_parts.append(t)
+                elif pg == printed and right and not left and y < ay + 60:
+                    prereq_parts.append(line_text(right))
+        category = ""
+        if with_categories:
+            for hp, hy, ht in headings:
+                if hp < printed or (hp == printed and hy < ay - 5):
+                    category = ht
+                else:
+                    break
+            category = re.sub(r" \(Cont\.\)$", "", category)
+        course = {
+            "title": clean(" ".join(title_parts)),
+            "code": aw["code"],
+            "creditPerSemester": credit or "Not specified in the source PDF",
+            "courseInfo": clean(info),
+            "prerequisites": clean(" ".join(prereq_parts)),
+            "level": LEVELS.get(marker, "Not specified in the source PDF"),
+            "levelMarker": marker,
+            "description": clean(" ".join(desc_parts)),
+            "page": printed,
+            "category": category,
+            "kind": "elective" if "elective" in category.lower() else "",
+            "grades": [],
+            "gradeSource": "",
+        }
+        if not course["title"] or not course["description"]:
+            qa.append(f"p.{printed} {course['code']}: title={course['title']!r} "
+                      f"desc_len={len(course['description'])}")
+        courses.append(course)
     return courses
+
+
+def parse_school_list(raw):
+    body = re.sub(r"^AVAILABLE AT\s+", "", raw)
+    body = re.sub(r"\bONLY\b", "", body)
+    body = re.sub(r"\bHS\b", "", body)
+    schools, unmatched = [], []
+    for chunk in re.split(r",|\bAND\b", body):
+        key = re.sub(r"[^A-Z\- ]", "", chunk.upper()).strip()
+        key = re.sub(r"\s+", " ", key)
+        if not key:
+            continue
+        if key in ALIASES:
+            if ALIASES[key] not in schools:
+                schools.append(ALIASES[key])
+        else:
+            unmatched.append(chunk.strip())
+    return schools, unmatched
+
+
+def school_objs(schools):
+    return [{"name": s,
+             "region": SCHOOL_REGION.get(s, "Not specified in the source PDF")}
+            for s in schools]
+
+
+def regions_of(schools):
+    return sorted({SCHOOL_REGION[s] for s in schools if s in SCHOOL_REGION},
+                  key=lambda r: [x[0] for x in REGIONS].index(r))
+
+
+def norm_title(s):
+    s = s.lower()
+    s = re.sub(r"\b(dp|a/b|c/d|hs|bx)\b", " ", s)
+    s = re.sub(r"[^a-z0-9 ]", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def tag_grades_from_sequence(courses, sequence, source_label):
+    if not sequence:
+        return
+    for c in courses:
+        t = norm_title(c["title"])
+        grades = []
+        for g in ("9", "10", "11", "12"):
+            items = [norm_title(x) for x in sequence.get(g, [])]
+            if any(it and (it == t or it.startswith(t + " ") or t.startswith(it + " ") or
+                           t.split(" ")[:3] == it.split(" ")[:3]) for it in items):
+                grades.append(int(g))
+        if grades:
+            c["grades"] = grades
+            c["gradeSource"] = source_label
+
+
+def tag_grades_from_title(courses):
+    for c in courses:
+        if c["grades"]:
+            continue
+        m = re.search(r"\b(?:English|Math|Science|Social Studies|Art|"
+                      r"Culinary Essentials|ALO [A-Za-z ]*?) (9|10|11|12)\b", c["title"])
+        if m:
+            c["grades"] = [int(m.group(1))]
+            c["gradeSource"] = "Grade in course title (source PDF)"
+
+
+def parse_pathway(doc, printed):
+    """Departmental grade-level pathway chart (pp.18/27/32/37)."""
+    ls = lines_of(page_words(doc, printed))
+    header_y, header_x = None, None
+    for y, ws in ls:
+        t = line_text(ws)
+        if "GRADE 9" in t and "GRADE 12" in t:
+            header_y, header_x = y, ws[0][0]
+            break
+    if header_y is None:
+        return None
+    bounds = [(0, 155), (155, 285), (285, 415), (415, 612)] if header_x < 85 \
+        else [(0, 173), (173, 303), (303, 433), (433, 612)]
+    seq = {9: [], 10: [], 11: [], 12: []}
+    for y, ws in ls:
+        if y <= header_y + 4 or is_footer(y, line_text(ws)):
+            continue
+        t = line_text(ws)
+        if "COURSE TITLE" in t:
+            break
+        for gi, (x0, x1) in enumerate(bounds):
+            col = [w for w in ws if x0 <= w[0] < x1]
+            if not col:
+                continue
+            text = clean(line_text(col).replace("", "•"))
+            if not text:
+                continue
+            grade = 9 + gi
+            if text.startswith("•") or text == "OR" or not seq[grade]:
+                seq[grade].append(text)
+            else:
+                seq[grade][-1] = clean(seq[grade][-1] + " " + text)
+    out = {}
+    for g, v in seq.items():
+        items = []
+        for s in v:
+            s = re.sub(r"\s*GC\* H\}.*$", "", s.replace("•", "")).strip()
+            if s and s not in ("COURSE", "CREDIT"):
+                items.append(s)
+        out[str(g)] = items
+    return out
+
+
+def parse_dept_intro(doc, first, last):
+    """Intro text before the first pathway chart / course table."""
+    parts = []
+    for printed in range(first, min(last, first + 1) + 1):
+        anchors = find_anchors(page_words(doc, printed))
+        first_anchor_y = anchors[0]["y"] if anchors else 9999
+        for y, ws in lines_of(page_words(doc, printed)):
+            t = line_text(ws)
+            if is_footer(y, t) or y >= first_anchor_y - 20:
+                continue
+            if "GRADE-LEVEL" in t or "COURSE TITLE" in t or "COURSE CREDIT" in t:
+                return re.sub(r"\s*COURSE CREDIT.*$", "", clean(" ".join(parts)))
+            if len(re.findall(r"\b[A-Z]\b", t)) >= 5:
+                continue  # spaced section heading
+            if t in ("Health Education",):
+                continue
+            parts.append(t)
+        if parts:
+            break
+    return re.sub(r"\s*COURSE CREDIT.*$", "", clean(" ".join(parts)))
+
+
+def parse_cte_meta(doc, first, last, qa, name):
+    """CTE header block: availability, cluster, grades served, credential,
+    program purpose, sequence lines, program status."""
+    ls = lines_of(page_words(doc, first))
+    texts = [(y, line_text(ws), ws) for y, ws in ls]
+    # availability: AVAILABLE AT ... (or "... ONLY" line) until CAREER CLUSTER
+    raw_avail, schools = "", []
+    for i, (y, t, ws) in enumerate(texts):
+        if t.startswith("AVAILABLE AT") or (t.endswith(" ONLY") and "POS IN" not in t
+                                           and i < 12):
+            parts = [t]
+            for y2, t2, ws2 in texts[i + 1:]:
+                if "CAREER CLUSTER" in t2:
+                    break
+                if t2 == t2.upper() and re.search(r"[A-Z]", t2):
+                    parts.append(t2)
+                else:
+                    break
+            raw_avail = clean(" ".join(parts))
+            break
+    if raw_avail:
+        schools, unmatched = parse_school_list(raw_avail)
+        if unmatched:
+            qa.append(f"CTE {name}: unmatched schools {unmatched} raw={raw_avail!r}")
+    # cluster / grades / credential columns between header and PROGRAM PURPOSE
+    cluster_parts, credential_parts, grades_served = [], [], ""
+    in_meta, meta_header_y = False, 0
+    for y, t, ws in texts:
+        if "CAREER CLUSTER" in t and "GRADES" in t:
+            in_meta, meta_header_y = True, y
+            continue
+        if in_meta and y > meta_header_y + 30:
+            break
+        if in_meta and ("PROGRAM PURPOSE" in t or "GRADE-LEVEL" in t):
+            break
+        if in_meta:
+            for w in ws:
+                if re.fullmatch(r"\d{1,2}-\d{1,2}", w[4]):
+                    grades_served = w[4]
+                elif w[0] < 255:
+                    cluster_parts.append(w[4])
+                elif w[0] >= 380:
+                    credential_parts.append(w[4])
+                elif 255 <= w[0] < 380 and w[4] not in ("Program", "entry", "begins",
+                                                        "in", "grade", "11", "10", "9", "12"):
+                    credential_parts.append(w[4])
+    # program purpose
+    purpose, in_purpose = [], False
+    for y, t, ws in texts:
+        if t.startswith("PROGRAM PURPOSE"):
+            in_purpose = True
+            continue
+        if in_purpose and ("GRADE-LEVEL" in t or "COURSE TITLE" in t or
+                           t.startswith("PROGRAM STATUS")):
+            break
+        if in_purpose and not is_footer(y, t):
+            purpose.append(t)
+    # sequence + status lines across the intro/status pages (before courses)
+    seq_lines, status_lines = [], []
+    mode = None
+    for printed in range(first, last + 1):
+        for y, ws in lines_of(page_words(doc, printed)):
+            t = clean(line_text(ws))
+            if not t or is_footer(y, t):
+                continue
+            if "COURSE TITLE" in t:
+                mode = None; continue
+            if "GRADE-LEVEL COURSE SEQUENCES" in t:
+                mode = "seq"; continue
+            if t.startswith("PROGRAM STATUS"):
+                mode = "status"; continue
+            if "INDUSTRY-RECOGNIZED" in t:
+                mode = "status"
+            if mode == "seq":
+                seq_lines.append(t)
+            elif mode == "status":
+                status_lines.append(t)
+    return {
+        "availableRaw": raw_avail,
+        "schools": schools,
+        "careerCluster": re.sub(r" Program$", "", clean(" ".join(cluster_parts))),
+        "gradesServed": grades_served,
+        "credential": clean(" ".join(credential_parts)),
+        "description": clean(" ".join(purpose)),
+        "sequenceText": seq_lines,
+        "programStatus": status_lines,
+    }
+
+
+ALO_GROUPS = [
+    # (category, page, [(title, code)], shared description or None)
+    ("English", 68, [("ALO English 9", "ENG2009"), ("ALO English 10", "ENG2010"),
+                     ("ALO English 11", "ENG2011"), ("ALO English 12", "ENG2012")], True),
+    ("Math", 68, [("ALO Math 9", "MAT2071"), ("ALO Math 10", "MAT2072"),
+                  ("ALO Math 11", "MAT2073"), ("ALO Math 12", "MAT2074")], True),
+    ("Financial Literacy", 68, [("ALO Consumer Math", "MAT2076")], True),
+    ("Science", 68, [("ALO Science 9", "SCI2091"), ("ALO Science 10", "SCI2092"),
+                     ("ALO Science 11", "SCI2093"), ("ALO Science 12", "SCI2094"),
+                     ("ALO Science 12 Plus", "SCI2095")], True),
+    ("Social Studies", 68, [("ALO Social Studies 9", "SOC2009"),
+                            ("ALO Social Studies 10", "SOC2010"),
+                            ("ALO Social Studies 11", "SOC2011"),
+                            ("ALO Social Studies 12", "SOC2012"),
+                            ("ALO Social Studies 12 Plus", "SOC2013")], True),
+    ("Health/Physical Education", 69, [("ALO HS Physical Education", "HPE2041"),
+                                       ("ALO HS Health A", "HPE2063A"),
+                                       ("ALO HS Health B", "HPE2063B")], True),
+    ("Art", 69, [("ALO Art 9", "ART2025"), ("ALO Art 10", "ART2026"),
+                 ("ALO Art 11", "ART2027"), ("ALO Art 12", "ART2028")], True),
+    ("Culinary Essentials", 69, [("ALO Culinary Essentials 9", "CHT2020"),
+                                 ("ALO Culinary Essentials 10", "CHT2020"),
+                                 ("ALO Culinary Essentials 11", "CHT2022"),
+                                 ("ALO Culinary Essentials 12", "CHT2023")], True),
+]
+
+
+def parse_alo(doc, qa):
+    """ALO tables (pp.68-69): title | code | shared group description.
+    Life Skills block uses the standard full-width description layout."""
+    courses = []
+    # shared descriptions: right-column text (x>=260) per group page region,
+    # keyed by the y of the group's first row title
+    for category, printed, rows, _shared in ALO_GROUPS:
+        words = page_words(doc, printed)
+        # find y of first row code
+        code_y = {}
+        for w in words:
+            for _t, code in rows:
+                if w[4] == code and w[0] < 280:
+                    code_y.setdefault(code, []).append(w[1])
+        first_y = min(min(v) for v in code_y.values())
+        # description column lines from just above first row until the next
+        # category heading (font>=14) below
+        heads = [(y, t) for y, t in headings_on_page(doc, printed)]
+        end_y = 9999
+        for hy, ht in heads:
+            if hy > first_y + 5:
+                end_y = hy
+                break
+        desc = []
+        for y, ws in lines_of(words):
+            if y < first_y - 25 or y >= end_y - 5 or is_footer(y, line_text(ws)):
+                continue
+            right = [w for w in ws if w[0] >= 260]
+            if right:
+                desc.append(line_text(right))
+        description = re.sub(r"^COURSE DESCRIPTION\s*", "", clean(" ".join(desc)))
+        for title, code in rows:
+            courses.append({
+                "title": title, "code": code,
+                "creditPerSemester": "Not specified in the source PDF",
+                "courseInfo": "", "prerequisites": "",
+                "level": "Not specified in the source PDF", "levelMarker": "",
+                "description": description, "page": printed,
+                "category": category, "kind": "", "grades": [], "gradeSource": "",
+            })
+    # Life Skills standard rows on p.69 (anchors x>=205 already standard)
+    life = parse_courses(doc, 69, 69, [])
+    life = [c for c in life if c["code"] in
+            ("EDU2001", "EDU2002", "ITC2026", "NSS2007", "NSS2048", "ENR2037")]
+    for c in life:
+        c["category"] = "Life Skills"
+    courses.extend(life)
+    tag_grades_from_title(courses)
+    return courses
+
+
+def eld_seminar_courses():
+    """ELD Seminar co-requisite courses named (with codes) in the ELD table's
+    co-requisites column, p.23; no separate table row/credit/description."""
+    out = []
+    for level, code in [("I", "ESL2069A/B"), ("II", "ESL2070A/B"),
+                        ("III", "ESL2071A/B")]:
+        out.append({
+            "title": f"English Language Development Seminar for EMLs {level}",
+            "code": code,
+            "creditPerSemester": "Not specified in the source PDF",
+            "courseInfo": "",
+            "prerequisites": "Co-requisite listed with English for EMLs courses (p.23)",
+            "level": "Not specified in the source PDF", "levelMarker": "",
+            "description": "Named as a co-requisite in the English Language "
+                           "Development table on p.23. No separate course "
+                           "description or credit is printed in the source PDF.",
+            "page": 23, "category": "ELD Seminar (co-requisite)",
+            "kind": "", "grades": [], "gradeSource": "",
+        })
+    return out
+
+
+AUDIT_CODE_RE = re.compile(
+    r"\b[A-Z]{3}\s?\d{4}(?:\s?A\s?/\s?BX|\s?A\s?/\s?B\s?/\s?BX|\s?A\s?/\s?B\s?/\s?X|\s?A\s?/\s?B|"
+    r"\s?BX|[A-Z](?:\s?/\s?[A-Z])?)?\b")
+MENTIONED_ONLY_NOTES = {
+    "HPE2004A": "Mentioned in a course description on p.25 ('Foundations of "
+                "Personal Fitness and Sport (HPE 2004A)'); the course table "
+                "row is listed as HPE2050 'Found Fitness Sport PE'. No "
+                "separate table row for HPE2004A.",
+    "HPE2017": "Named only in the Dance pathway chart on p.44 ('Dance "
+               "*HPE2017 PE credit'); no course table row in the PDF.",
+    "HPE2047A/B": "Intro reference on p.24; table rows are HPE2047A and "
+                  "HPE2047B, both extracted.",
+}
+
+
+def completeness_audit(doc, programs):
+    """Reconcile every code-like token in the PDF text (pp.16-252) with
+    extracted course codes."""
+    in_pdf = {}
+    for printed in range(16, 253):
+        txt = doc[printed + PRINTED_OFFSET - 1].get_text()
+        for m in AUDIT_CODE_RE.finditer(txt):
+            code = re.sub(r"\s+", "", m.group())
+            in_pdf.setdefault(code, []).append(printed)
+    extracted = {}
+    for p in programs:
+        for c in p["courses"]:
+            extracted.setdefault(c["code"], []).append(
+                {"collection": p["name"], "page": c["page"]})
+    missing = []
+    for code in sorted(set(in_pdf) - set(extracted)):
+        base = re.match(r"^[A-Z]{3}\d{4}", code).group()
+        variants = sorted(c for c in extracted if c.startswith(base))
+        if code in MENTIONED_ONLY_NOTES:
+            explanation = MENTIONED_ONLY_NOTES[code]
+        elif variants:
+            explanation = ("Suffix variant of extracted code(s) " +
+                           ", ".join(variants) +
+                           " (reference shorthand in text/prerequisites).")
+        else:
+            explanation = "UNEXPLAINED — not extracted and no variant found."
+        missing.append({"code": code, "pages": sorted(set(in_pdf[code])),
+                        "mentions": len(in_pdf[code]),
+                        "explanation": explanation})
+    return {
+        "method": "Regex over PyMuPDF-extracted text of printed pp.16-252 for "
+                  "course-code tokens ([A-Z]{3} + 4 digits + optional suffix, "
+                  "allowing printed spaces and BX suffixes), reconciled "
+                  "against extracted course codes.",
+        "uniqueCodesInPdfText": len(in_pdf),
+        "uniqueCodesExtracted": len(extracted),
+        "codesInPdfNotExtracted": missing,
+        "unexplainedMisses": [m["code"] for m in missing
+                              if m["explanation"].startswith("UNEXPLAINED")],
+        "extractedNotInPdfText": sorted(set(extracted) - set(in_pdf)),
+    }
 
 
 def slugify(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def base_collection(**kw):
+    d = {"id": "", "name": "", "section": "", "center": None, "group": "",
+         "pages": [0, 0], "availableRaw": "", "schools": [], "regions": [],
+         "description": "", "sequence": None, "sequenceNote": "",
+         "sequenceText": [], "electives": [], "courses": [],
+         "careerCluster": "", "gradesServed": "", "credential": "",
+         "programStatus": [], "availabilityNote": ""}
+    d.update(kw)
+    return d
 
 
 def main():
@@ -415,6 +998,8 @@ def main():
     doc = pymupdf.open(args.pdf)
     qa = []
     programs = []
+
+    # ---- Centers (pp.210-252) ----
     for i, (center, name, first) in enumerate(PROGRAMS):
         last = (PROGRAMS[i + 1][2] - 1) if i + 1 < len(PROGRAMS) else LAST_PAGE
         raw_avail, schools = parse_available(doc, first)
@@ -429,35 +1014,109 @@ def main():
             qa.append(f"{name}: unmatched schools {unmatched} raw={raw_avail!r}")
         schools = [s for s in schools if not s.startswith("UNMATCHED")]
         courses = parse_courses(doc, first, last, qa) if name != "Middle College" else []
-        programs.append({
-            "id": slugify(name),
-            "name": name,
-            "center": center,
-            "pages": [first, last],
-            "availableRaw": raw_avail,
-            "schools": [{"name": s, "region": SCHOOL_REGION.get(s, "Not specified in the source PDF")}
-                        for s in schools],
-            "regions": sorted({SCHOOL_REGION[s] for s in schools if s in SCHOOL_REGION},
-                              key=lambda r: [x[0] for x in REGIONS].index(r)),
-            "description": parse_intro(doc, first, name),
-            "sequence": SEQUENCE_OVERRIDES.get(name) or parse_sequence(doc, first),
-            "sequenceNote": SEQUENCE_NOTES.get(name, ""),
-            "electives": parse_electives(doc, first, last),
-            "courses": courses,
-        })
-        print(f"{center:6} {name:60} pp.{first}-{last} schools={len(schools)} "
-              f"courses={len(courses)} seq={'yes' if programs[-1]['sequence'] else 'NO'} "
-              f"desc={len(programs[-1]['description'])}")
+        sequence = SEQUENCE_OVERRIDES.get(name) or parse_sequence(doc, first)
+        if sequence:
+            sequence = {str(k): v for k, v in sequence.items()}
+        tag_grades_from_sequence(courses, sequence,
+                                 "Grade sequence grid (source PDF)")
+        tag_grades_from_title(courses)
+        programs.append(base_collection(
+            id=slugify(name), name=name, section="centers", center=center,
+            group=center + " Center", pages=[first, last],
+            availableRaw=raw_avail, schools=school_objs(schools),
+            regions=regions_of(schools),
+            description=parse_intro(doc, first, name),
+            sequence=sequence, sequenceNote=SEQUENCE_NOTES.get(name, ""),
+            electives=parse_electives(doc, first, last), courses=courses))
+        print(f"CENTER {center:6} {name:55} pp.{first}-{last} "
+              f"schools={len(schools)} courses={len(courses)}")
+
+    # ---- Departmental (pp.16-69) ----
+    for name, first, last in DEPARTMENTS:
+        if name == "Alternative Learning Outcomes (ALO)":
+            courses = parse_alo(doc, qa)
+            description = ("Designed for students receiving special education "
+                           "services who, with parent consent, are working toward "
+                           "Alternate Learning Outcomes (ALO) and a Maryland "
+                           "Certificate of Program Completion, these courses "
+                           "provide modified instruction scaffolded to each "
+                           "student's instructional level and aligned with "
+                           "Alternate Academic Achievement Standards (AAAS). "
+                           "(p.68)")
+            sequence = None
+        else:
+            courses = parse_courses(doc, first, last, qa, with_categories=True)
+            if name == "English Language Development (ELD) Program":
+                courses = courses + eld_seminar_courses()
+            if name == "Career Connected Learning":
+                for c in courses:
+                    if not c["kind"]:
+                        c["kind"] = "elective"
+            description = parse_dept_intro(doc, first, last)
+            sequence = parse_pathway(doc, PATHWAY_PAGES[name]) \
+                if name in PATHWAY_PAGES else None
+            tag_grades_from_sequence(
+                courses, sequence,
+                f"Grade-level pathway chart, p.{PATHWAY_PAGES[name]} (source PDF)"
+                if name in PATHWAY_PAGES else "")
+            tag_grades_from_title(courses)
+        programs.append(base_collection(
+            id="dept-" + slugify(name), name=name, section="departmental",
+            group="Departmental Course Offerings", pages=[first, last],
+            description=description, sequence=sequence, courses=courses,
+            availabilityNote="Availability by school/region: not specified in "
+                             "the source PDF for departmental courses — check "
+                             "with your school."))
+        print(f"DEPT   {name:55} pp.{first}-{last} courses={len(courses)} "
+              f"intro={len(description)} seq={'yes' if sequence else 'no'}")
+
+    # ---- CTE Programs of Study (pp.70-209) ----
+    for i, (name, first) in enumerate(CTE_PROGRAMS):
+        last = (CTE_PROGRAMS[i + 1][1] - 1) if i + 1 < len(CTE_PROGRAMS) \
+            else CTE_LAST_PAGE
+        meta = parse_cte_meta(doc, first, last, qa, name)
+        courses = parse_courses(doc, first, last, qa)
+        tag_grades_from_title(courses)
+        schools = meta.pop("schools")
+        programs.append(base_collection(
+            id="cte-" + slugify(name), name=name, section="cte",
+            group="CTE Programs of Study", pages=[first, last],
+            schools=school_objs(schools), regions=regions_of(schools),
+            courses=courses, **meta))
+        print(f"CTE    {name:55} pp.{first}-{last} schools={len(schools)} "
+              f"courses={len(courses)} grades={meta['gradesServed'] or '?'} "
+              f"cluster={meta['careerCluster'][:30]!r}")
+
+    audit = completeness_audit(doc, programs)
+    sections = {}
+    for sec in ("departmental", "cte", "centers"):
+        ps = [p for p in programs if p["section"] == sec]
+        sections[sec] = {
+            "collections": len(ps),
+            "courseListings": sum(len(p["courses"]) for p in ps),
+            "uniqueCodes": len({c["code"] for p in ps for c in p["courses"]}),
+        }
+    grade_tagged = sum(1 for p in programs for c in p["courses"] if c["grades"])
+    total_listings = sum(len(p["courses"]) for p in programs)
     data = {
         "source": {
             "title": "MCPS High School Program of Study 2027–2028",
             "file": "hs-pos-v.21.pdf",
             "url": "https://www.montgomeryschoolsmd.org/siteassets/district/curriculum/programs-of-study/hs-pos-v.21.pdf",
-            "scopePages": "Printed pages 210–252 (The Centers of Montgomery County), "
-                          "with regional listings and application text from printed pages 8–10.",
+            "scopePages": "Printed pages 16–252: Departmental Course Offerings "
+                          "(pp.16–69), CTE Programs of Study (pp.70–209), and "
+                          "The Centers of Montgomery County (pp.210–252), with "
+                          "regional listings and application text from pp.8–10.",
         },
         "regions": [{"name": r, "schools": ss} for r, ss in REGIONS],
         "centers": [{"id": c, "name": c + " Center", "expansion": e} for c, e in CENTERS],
+        "sections": [
+            {"id": "centers", "name": "Centers (Regional Programs)",
+             "pages": "pp.210–252"},
+            {"id": "departmental", "name": "Departmental Course Offerings",
+             "pages": "pp.16–69"},
+            {"id": "cte", "name": "CTE Programs of Study", "pages": "pp.70–209"},
+        ],
         "overview": {
             "centersIntro": "In addition to the highly engaging and rigorous cornerstone "
                 "offerings at a student's local high school, MCPS offers programs in five "
@@ -470,6 +1129,25 @@ def main():
                 "during high school. (p.8)",
             "middleCollegeNote": "In addition to the five centers, MCPS offers dual "
                 "enrollment options through Middle College (MC2). (pp.8, 252)",
+            "departmentalIntro": "Departmental Course Offerings (pp.16–69) list the "
+                "courses in each subject area, including electives. The source PDF "
+                "does not specify which schools or regions offer each departmental "
+                "course — check with your school. Grade-level pathway charts are "
+                "printed for English (p.18), Mathematics (p.27), Science (p.32), "
+                "and Social Studies (p.37).",
+            "cteIntro": "Career and Technical Education (CTE) Programs of Study (POS) "
+                "are designed to prepare high school students for the 21st century "
+                "global economy and its rapidly changing workforce needs. Many POS "
+                "provide opportunities for students to earn industry recognized "
+                "credentials, college credit, and/or career-connected learning "
+                "experiences through internships or apprenticeships. These "
+                "state-approved programs satisfy the elective option graduation "
+                "requirement. (p.70) Some CTE POS are offered through a regional "
+                "model at Edison, Seneca Valley, or Gaithersburg high schools with "
+                "limited seats for students from designated regions, by application; "
+                "students in grades 9–11 may apply for programs applicable to their "
+                "current grade level. (p.8) Each CTE program page in this guide "
+                "lists the schools where the PDF says it is available.",
         },
         "programs": programs,
     }
@@ -480,12 +1158,22 @@ def main():
         "window.MCPS_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n")
     (out / "tools" / "qa-report.json").write_text(json.dumps(
         {"flags": qa,
-         "programs": len(programs),
-         "coursesTotal": sum(len(p["courses"]) for p in programs),
-         "perCenter": {c: {"programs": sum(1 for p in programs if p["center"] == c),
-                           "courses": sum(len(p["courses"]) for p in programs if p["center"] == c)}
-                       for c, _ in CENTERS}},
+         "collections": len(programs),
+         "courseListings": total_listings,
+         "uniqueCodesExtracted": audit["uniqueCodesExtracted"],
+         "bySection": sections,
+         "gradeTaggedListings": grade_tagged,
+         "gradeUnspecifiedListings": total_listings - grade_tagged,
+         "completenessAudit": audit},
         indent=1, ensure_ascii=False))
+    print("\nSections:", json.dumps(sections))
+    print(f"Total listings {total_listings}, grade-tagged {grade_tagged}")
+    print(f"Audit: {audit['uniqueCodesInPdfText']} codes in PDF text, "
+          f"{audit['uniqueCodesExtracted']} extracted, "
+          f"{len(audit['codesInPdfNotExtracted'])} not extracted, "
+          f"unexplained {audit['unexplainedMisses']}")
+    for m in audit["codesInPdfNotExtracted"]:
+        print(" -", m["code"], m["pages"], m["explanation"][:110])
     print("\nQA flags:", len(qa))
     for q in qa:
         print(" -", q)
